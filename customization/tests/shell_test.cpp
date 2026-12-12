@@ -328,6 +328,14 @@ private Q_SLOTS:
 		auto view = shell.findChild<QQuickWidget*>();
 		QVERIFY(view && view->rootObject());
 		auto root = view->rootObject();
+		shell.dispatch("tray_toggle");
+		QTRY_VERIFY(root->property("revealed").toBool());
+		shell.dispatch("tray_toggle");
+		QQuickWidget *overlay = nullptr;
+		for (const auto widget : host.findChildren<QQuickWidget*>()) {
+			if (widget->testAttribute(Qt::WA_AlwaysStackOnTop)) overlay = widget;
+		}
+		QVERIFY(overlay);
 		for (const auto edge : { QByteArray("top"), QByteArray("bottom"), QByteArray("left"), QByteArray("right") }) {
 			for (const auto size : { 3, 8 }) {
 				QVERIFY(write(edge, size));
@@ -337,6 +345,15 @@ private Q_SLOTS:
 				const auto vertical = edge == "left" || edge == "right";
 				QCOMPARE(vertical ? trigger->width() : trigger->height(), qreal(size));
 				QCOMPARE(vertical ? trigger->height() : trigger->width(), vertical ? 500.0 : 800.0);
+				QTest::mouseMove(overlay, QPoint(400, 250));
+				const auto point = edge == "top" ? QPoint(400, 1)
+					: edge == "bottom" ? QPoint(400, 498)
+					: edge == "left" ? QPoint(1, 250) : QPoint(798, 250);
+				QTest::mouseMove(overlay, point);
+				QTRY_VERIFY_WITH_TIMEOUT(root->property("revealed").toBool(), 2000);
+				QTest::mouseMove(overlay, QPoint(400, 250));
+				shell.dispatch("tray_toggle");
+				QTRY_VERIFY(!root->property("revealed").toBool());
 			}
 		}
 		edit.setFocus();
