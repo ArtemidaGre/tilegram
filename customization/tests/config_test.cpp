@@ -172,7 +172,7 @@ private Q_SLOTS:
 		const auto defaults = result.config->values["tray"].toMap()["autohide"].toMap();
 		QCOMPARE(defaults["enabled"].toBool(), false);
 		QCOMPARE(defaults["mode"].toString(), QString("overlay"));
-		QCOMPARE(defaults["trigger_size"].toInt(), 3);
+		QCOMPARE(defaults["trigger_size"].toInt(), 8);
 		const auto user = Write(dir, "config.toml", "[tray.autohide]\nenabled = true\nmode = \"reserve\"\n");
 		result = Tilegram::LoadConfig(Defaults(), user);
 		QVERIFY2(result.config, qPrintable(result.error));

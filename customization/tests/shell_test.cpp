@@ -293,6 +293,14 @@ private Q_SLOTS:
 					QVERIFY(root->property("revealed").toBool());
 					shell.dispatch("drawer clock");
 					QTRY_VERIFY_WITH_TIMEOUT(!root->property("revealed").toBool(), 1000);
+					shell.dispatch("tray_next");
+					QTRY_VERIFY(root->property("revealed").toBool());
+					QTest::qWait(800);
+					QVERIFY(root->property("revealed").toBool());
+					shell.dispatch("tray_prev");
+					QTest::qWait(800);
+					QVERIFY(root->property("revealed").toBool());
+					QTRY_VERIFY_WITH_TIMEOUT(!root->property("revealed").toBool(), 1500);
 				}
 			}
 		}
@@ -368,7 +376,7 @@ private Q_SLOTS:
 		shell.reload();
 		QCOMPARE(chatItems().size(), 12);
 		QVERIFY(tray->rowCount() > 0);
-		for (const auto size : { 8, 10, 16, 24, 32, 80 }) {
+		for (const auto size : { 8, 10, 16, 24, 32, 64 }) {
 			QVERIFY(write(QByteArray("[tray]\nvisible_chats = ")
 				+ QByteArray::number(size) + "\n[background]\nwidgets = []\n"));
 			shell.reload();

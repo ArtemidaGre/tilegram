@@ -87,7 +87,7 @@ By default the tray sits at the top and opens in Chats mode. Chats are a row of 
 
 In both modes the tray highlights a group of at most ten items. Inside the group the numbers `1`–`9` and `0` for the tenth item are visible. The digits refer to the current group. `Alt+,` and `Alt+.` move the selection through the list (its ring shows while you move it and hides a few seconds later), and when it leaves the group the catch zone shifts, giving access to the next folders or chats. This way lists longer than ten items stay usable.
 
-The tray can show more chats than the ten keys cover: `tray.visible_chats` sets the size of the visible window. The ten keyboard slots use a separate catch zone; the mouse wheel or `tray_scroll` moves it along the list, and the selection scrolls into view. If the items don't fit the tray at all, it scrolls inside itself instead of running over the window.
+The tray can show more chats than the ten keys cover: `tray.visible_chats` sets the size of the visible window from 1 to 64. The ten keyboard slots use a separate catch zone; the mouse wheel or `tray_scroll` moves it along the list, and the selection scrolls into view. If the items don't fit the tray at all, it scrolls inside itself instead of running over the window.
 
 In Chats mode pinned avatars share the numbering with the regular ones. The traversal order matches the order on screen. `F1` shows the binds in a help menu over the window.
 
@@ -187,6 +187,8 @@ workspace available; `"reserve"` keeps the tray's space. `trigger_size`,
 The `tray_toggle` command toggles it manually and can be bound in `[binds]`.
 These settings reload with the rest of the config. Custom shells keep their own
 layout and can implement their own handling of the `trayAction` signal.
+The trigger defaults to 8 pixels; `trigger_size = 3` is useful at a fullscreen
+edge. Navigation keeps the tray visible for at least 1500 ms after opening.
 
 A color can be taken from the current Telegram theme: `"tg:windowBg"`, with opacity `"tg:windowBg@0.8"`. Names come from Telegram's palette, for example `windowFg`, `windowSubTextFg`, `windowActiveTextFg`, `activeButtonBg`, `dialogsUnreadBg`. When the Telegram theme changes, the config is reread by itself. `chat.wallpaper = true` (the default) draws Telegram's chat wallpaper and theme in every panel, each with its own chat's theme; `false` fills with `chat.background`. An empty desk without chats is always transparent: the shell and `palette.canvas` show beneath it. A string is a path to your own picture (`"~/Pictures/wall.jpg"`, a relative path is relative to the file it's written in): it's stretched and cropped over the whole chat area, one for all panels, and `wallpaper_opacity` applies to it the same way.
 

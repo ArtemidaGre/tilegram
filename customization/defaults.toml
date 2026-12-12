@@ -230,7 +230,7 @@ compact = true
 # start, center or end: where the tray sits along its edge and where its
 # items sit when the tray is longer than them (compact = false).
 align = "center"
-# Chats or folders in the visible window. The ten keyboard slots move independently.
+# Chats or folders in the visible window, 1–64. The ten keyboard slots move independently.
 visible_chats = 10
 # Number of rows (horizontal tray) or columns (vertical tray).
 lanes = 1
@@ -253,7 +253,7 @@ folders = ["folders", "gap", "widget:desktops", "widget:system", "gap", "list", 
 [tray.autohide]
 enabled = false
 mode = "overlay"
-trigger_size = 3
+trigger_size = 8
 reveal_delay_ms = 80
 hide_delay_ms = 350
 animation = "slide"

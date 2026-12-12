@@ -15,6 +15,7 @@ Item {
     readonly property string edge: config.tray.edge
     readonly property var autohide: config.tray.autohide
     property bool revealed: false
+    property double keyboardRevealUntil: 0
     readonly property bool held: trigger.hovered
         || (autohide.keep_open_on_hover && trayHover.hovered)
         || (autohide.keep_open_on_drawer && Drawers.name !== "")
@@ -31,14 +32,20 @@ Item {
             hideTimer.stop()
             if (autohide.enabled && autohide.keep_open_on_drawer && Drawers.name !== "")
                 revealed = true
-        } else if (autohide.enabled && revealed) hideTimer.restart()
+        } else if (autohide.enabled && revealed) scheduleHide()
     }
     onAutohideChanged: {
         if (!autohide.enabled) {
             revealed = false
+            keyboardRevealUntil = 0
             revealTimer.stop()
             hideTimer.stop()
-        } else if (revealed && !held) hideTimer.restart()
+        } else if (revealed && !held) scheduleHide()
+    }
+    function scheduleHide() {
+        hideTimer.interval = Math.max(1, autohide.hide_delay_ms,
+                                      keyboardRevealUntil - Date.now())
+        hideTimer.restart()
     }
     Timer {
         id: revealTimer
@@ -47,7 +54,6 @@ Item {
     }
     Timer {
         id: hideTimer
-        interval: Math.max(1, root.autohide.hide_delay_ms)
         onTriggered: if (!root.held) root.revealed = false
     }
     Connections {
@@ -56,10 +62,15 @@ Item {
             if (!root.autohide.enabled) return
             if (name === "tray_toggle") {
                 revealTimer.stop()
+                root.keyboardRevealUntil = 0
                 root.revealed = !root.revealed
             }
-            else if (root.autohide.reveal_on_navigation) root.revealed = true
-            if (root.revealed && !root.held) hideTimer.restart()
+            else if (root.autohide.reveal_on_navigation) {
+                root.keyboardRevealUntil = Date.now() + 1500
+                    + (root.autohide.animation === "slide" ? root.autohide.duration_ms : 0)
+                root.revealed = true
+            }
+            if (root.revealed && !root.held) root.scheduleHide()
         }
     }
 
