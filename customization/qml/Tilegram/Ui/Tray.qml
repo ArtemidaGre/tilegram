@@ -10,6 +10,8 @@ Item {
     readonly property var style: config.style
     readonly property bool vertical: edge === "left" || edge === "right"
     readonly property bool compact: config.compact
+    readonly property bool stretchSpacer: !compact
+        && (tilegram.folderMode ? config.folders : config.chats).includes("spacer")
     // islands: groups of items between gap items get backgrounds of their
     // own, like fwm's tray; the tray itself stays transparent.
     readonly property bool islands: style.islands
@@ -192,8 +194,10 @@ Item {
                 id: content
                 // Along the tray the items fill it; across it they keep
                 // their size and sit centered.
-                width: tray.vertical ? Math.max(implicitWidth, viewport.width) : implicitWidth
-                height: tray.vertical ? implicitHeight : Math.max(implicitHeight, viewport.height)
+                width: tray.vertical ? Math.max(implicitWidth, viewport.width)
+                    : tray.stretchSpacer ? Math.max(implicitWidth, viewport.width) : implicitWidth
+                height: tray.vertical ? (tray.stretchSpacer ? Math.max(implicitHeight, viewport.height) : implicitHeight)
+                    : Math.max(implicitHeight, viewport.height)
                 x: tray.vertical ? Math.round((viewport.width - width) / 2)
                     : width >= viewport.width ? 0
                     : tray.alignStart ? 0

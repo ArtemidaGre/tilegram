@@ -188,6 +188,43 @@ private Q_SLOTS:
 		QVERIFY(!api->property("folderMode").toBool());
 	}
 
+	void traySpacerStretch() {
+		QTemporaryDir config;
+		const auto write = [&](const char *edge) {
+			QFile file(config.filePath("config.toml"));
+			if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+			file.write(QByteArray("[tray]\nedge = \"") + edge + "\"\ncompact = false\n"
+				"chats = [\"pinned\", \"spacer\", \"chats\"]\n"
+				"[background]\nwidgets = []\n");
+			return true;
+		};
+		QVERIFY(write("top"));
+		Tilegram::Shell shell(nullptr, config.path(), QDir::currentPath());
+		shell.resize(800, 500);
+		shell.show();
+		QTRY_VERIFY(shell.ready());
+		shell.setChats({ Chat(0), Chat(3) });
+		const auto view = shell.findChild<QQuickWidget*>();
+		QVERIFY(view && view->rootObject());
+		const auto spacer = [&] {
+			QList<QQuickItem*> pending{ view->rootObject() };
+			while (!pending.isEmpty()) {
+				const auto item = pending.takeFirst();
+				if (item->property("kind").toString() == "spacer" && item->isVisible()) return item;
+				pending.append(item->childItems());
+			}
+			return static_cast<QQuickItem*>(nullptr);
+		};
+		for (const auto edge : { "top", "bottom", "left", "right" }) {
+			QVERIFY(write(edge));
+			shell.reload();
+			QQuickItem *item = nullptr;
+			QTRY_VERIFY((item = spacer()));
+			const auto vertical = QByteArray(edge) == "left" || QByteArray(edge) == "right";
+			QTRY_VERIFY((vertical ? item->height() : item->width()) > 100);
+		}
+	}
+
 	// [tray] visible_chats: more items than the ten keyboard slots.
 	void trayVisibleChats() {
 		QTemporaryDir config;

@@ -50,7 +50,8 @@ Item {
         : kind === "gap" ? (vertical ? gapSize : 1)
         : body.implicitHeight + 8
     // In a tray that spans its whole edge, items fill it across.
-    Layout.fillWidth: vertical && stretch && !line
+    Layout.fillWidth: vertical ? stretch && !line : kind === "spacer" && stretch
+    Layout.fillHeight: vertical && kind === "spacer" && stretch
     Layout.alignment: Qt.AlignCenter
     visible: !deskless
 
