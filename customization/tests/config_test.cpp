@@ -139,10 +139,20 @@ private Q_SLOTS:
 		const auto style = tray["style"].toMap();
 		QCOMPARE(style["padding"].toLongLong(), 2);
 		QCOMPARE(style["island_gap"].toLongLong(), 20);
+		for (const auto value : { 10, 64 }) {
+			const auto text = QByteArray("[tray]\nvisible_chats = ")
+				+ QByteArray::number(value) + '\n';
+			user = Write(dir, "config.toml", text);
+			result = Tilegram::LoadConfig(Defaults(), user);
+			QVERIFY2(result.config, qPrintable(result.error));
+			QCOMPARE(result.config->values["tray"].toMap()["visible_chats"].toLongLong(), value);
+		}
 
 		for (const auto &bad : {
 				QByteArray("[tray]\nvisible_chats = 9\n"),
 				QByteArray("[tray]\nvisible_chats = 65\n"),
+				QByteArray("[tray]\nvisible_chats = 2147483647\n"),
+				QByteArray("[tray]\nvisible_chats = \"10\"\n"),
 				QByteArray("[tray]\nalign = \"middle\"\n"),
 				QByteArray("[tray.style]\npadding = 41\n"),
 				QByteArray("[tray.style]\nisland_gap = -1\n"),
