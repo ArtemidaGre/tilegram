@@ -139,7 +139,7 @@ private Q_SLOTS:
 		const auto style = tray["style"].toMap();
 		QCOMPARE(style["padding"].toLongLong(), 2);
 		QCOMPARE(style["island_gap"].toLongLong(), 20);
-		for (const auto value : { 10, 64 }) {
+		for (const auto value : { 1, 10, 64 }) {
 			const auto text = QByteArray("[tray]\nvisible_chats = ")
 				+ QByteArray::number(value) + '\n';
 			user = Write(dir, "config.toml", text);
@@ -149,16 +149,38 @@ private Q_SLOTS:
 		}
 
 		for (const auto &bad : {
-				QByteArray("[tray]\nvisible_chats = 9\n"),
 				QByteArray("[tray]\nvisible_chats = 65\n"),
 				QByteArray("[tray]\nvisible_chats = 2147483647\n"),
 				QByteArray("[tray]\nvisible_chats = \"10\"\n"),
+				QByteArray("[tray]\nvisible_chats = 0\n"),
+				QByteArray("[tray]\nlanes = 0\n"),
+				QByteArray("[tray.style]\nitem_alignment = \"middle\"\n"),
+				QByteArray("[tray.style]\nindicator_width = -1\n"),
 				QByteArray("[tray]\nalign = \"middle\"\n"),
 				QByteArray("[tray.style]\npadding = 41\n"),
 				QByteArray("[tray.style]\nisland_gap = -1\n"),
 			}) {
 			user = Write(dir, "config.toml", bad);
 			QVERIFY2(!Tilegram::LoadConfig(Defaults(), user).config, bad.constData());
+		}
+	}
+
+	void trayAutohide() {
+		QTemporaryDir dir;
+		auto result = Tilegram::LoadConfig(Defaults(), QString());
+		QVERIFY2(result.config, qPrintable(result.error));
+		const auto defaults = result.config->values["tray"].toMap()["autohide"].toMap();
+		QCOMPARE(defaults["enabled"].toBool(), false);
+		QCOMPARE(defaults["mode"].toString(), QString("overlay"));
+		QCOMPARE(defaults["trigger_size"].toInt(), 3);
+		const auto user = Write(dir, "config.toml", "[tray.autohide]\nenabled = true\nmode = \"reserve\"\n");
+		result = Tilegram::LoadConfig(Defaults(), user);
+		QVERIFY2(result.config, qPrintable(result.error));
+		QCOMPARE(result.config->values["tray"].toMap()["autohide"].toMap()["mode"].toString(), QString("reserve"));
+		for (const auto &bad : { QByteArray("mode = \"float\""), QByteArray("trigger_size = 0"),
+				QByteArray("duration_ms = -1"), QByteArray("enabled = 1"), QByteArray("animation = \"spin\"") }) {
+			const auto path = Write(dir, "config.toml", QByteArray("[tray.autohide]\n") + bad + "\n");
+			QVERIFY2(!Tilegram::LoadConfig(Defaults(), path).config, bad.constData());
 		}
 	}
 
