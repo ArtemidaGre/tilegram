@@ -306,6 +306,57 @@ private Q_SLOTS:
 		}
 	}
 
+	void trayAutohideTriggersAndKeys() {
+		QTemporaryDir config;
+		const auto write = [&](const QByteArray &edge, int size) {
+			QFile file(config.filePath("config.toml"));
+			if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
+			file.write("[tray]\nedge = \"" + edge + "\"\n"
+				"[tray.autohide]\nenabled = true\nmode = \"overlay\"\nanimation = \"none\"\n"
+				"hide_delay_ms = 40\ntrigger_size = " + QByteArray::number(size) + "\n"
+				"[binds]\n\"CTRL, 1\" = \"tray_slot 1\"\n[background]\nwidgets = []\n");
+			return true;
+		};
+		QVERIFY(write("top", 3));
+		QWidget host;
+		host.resize(800, 500);
+		QLineEdit edit(&host);
+		Tilegram::Shell shell(&host, config.path(), QDir::currentPath());
+		shell.setGeometry(host.rect());
+		host.show();
+		QTRY_VERIFY(shell.ready());
+		auto view = shell.findChild<QQuickWidget*>();
+		QVERIFY(view && view->rootObject());
+		auto root = view->rootObject();
+		for (const auto edge : { QByteArray("top"), QByteArray("bottom"), QByteArray("left"), QByteArray("right") }) {
+			for (const auto size : { 3, 8 }) {
+				QVERIFY(write(edge, size));
+				shell.reload();
+				const auto trigger = root->findChild<QQuickItem*>("autohideTrigger");
+				QVERIFY(trigger);
+				const auto vertical = edge == "left" || edge == "right";
+				QCOMPARE(vertical ? trigger->width() : trigger->height(), qreal(size));
+				QCOMPARE(vertical ? trigger->height() : trigger->width(), vertical ? 500.0 : 800.0);
+			}
+		}
+		edit.setFocus();
+		QApplication::setActiveWindow(&host);
+		QKeyEvent override(QEvent::ShortcutOverride, Qt::Key_1, Qt::ControlModifier, 10, 0, 0, "1");
+		QApplication::sendEvent(&edit, &override);
+		QVERIFY(override.isAccepted());
+		QKeyEvent press(QEvent::KeyPress, Qt::Key_1, Qt::ControlModifier, 10, 0, 0, "1");
+		QApplication::sendEvent(&edit, &press);
+		QTRY_VERIFY(root->property("revealed").toBool());
+		QKeyEvent release(QEvent::KeyRelease, Qt::Key_1, Qt::ControlModifier, 10, 0, 0, "1");
+		QApplication::sendEvent(&edit, &release);
+		QTest::qWait(800);
+		QVERIFY(root->property("revealed").toBool());
+		shell.dispatch("tray_scroll next");
+		QTest::qWait(800);
+		QVERIFY(root->property("revealed").toBool());
+		QTRY_VERIFY_WITH_TIMEOUT(!root->property("revealed").toBool(), 1500);
+	}
+
 	// [tray] visible_chats: more items than the ten keyboard slots.
 	void trayVisibleChats() {
 		QTemporaryDir config;
